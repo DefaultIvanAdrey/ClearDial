@@ -20,6 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
+    env:
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_HOME: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,13 +34,26 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # No setup-android action (v3 is broken on current runners: it calls
+      # `sdkmanager tools`, a package that no longer exists).
+      # The runner already has cmdline-tools; just install platform/build-tools.
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -n1)"
+          if [ -z "${SDKMANAGER:-}" ]; then
+            echo "sdkmanager missing, bootstrapping cmdline-tools"
+            mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+            cd "$ANDROID_SDK_ROOT/cmdline-tools"
+            curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q cmdtools.zip
+            mv cmdline-tools latest
+            SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "Using: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Install SDK platform 35 + build-tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      # Repo has no Gradle wrapper, so provision Gradle 8.10 (AGP 8.7.3 needs >= 8.9)
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
