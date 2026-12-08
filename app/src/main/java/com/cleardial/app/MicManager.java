@@ -50,13 +50,17 @@ public class MicManager {
         return kind + (isUsb(d) || name.length() > 0 ? " – " + name : "");
     }
 
+    // AudioDeviceInfo.TYPE_ECHO_REFERENCE is @SystemApi (not in the public SDK).
+    // Value 31 (0x1F) is stable across Android 14/15; the app only ships to 15+.
+    private static final int TYPE_ECHO_REFERENCE_COMPAT = 31;
+
     public List<AudioDeviceInfo> inputs() {
         List<AudioDeviceInfo> out = new ArrayList<>();
         for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
             // Skip internal pseudo-devices (telephony rx, FM tuner, echo ref, etc.)
             int t = d.getType();
             if (t == AudioDeviceInfo.TYPE_TELEPHONY || t == AudioDeviceInfo.TYPE_FM_TUNER
-                    || t == AudioDeviceInfo.TYPE_REMOTE_SUBMIX || t == AudioDeviceInfo.TYPE_ECHO_REFERENCE) continue;
+                    || t == AudioDeviceInfo.TYPE_REMOTE_SUBMIX || t == TYPE_ECHO_REFERENCE_COMPAT) continue;
             out.add(d);
         }
         return out;
