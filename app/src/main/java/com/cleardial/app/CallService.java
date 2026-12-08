@@ -17,6 +17,8 @@ public class CallService extends InCallService {
     static Runnable uiUpdate;
     private MicManager mics;
     private List<CallEndpoint> endpoints;
+s
+// Build and post the notification with a high-importance channel
 
     @Override public void onCreate() { super.onCreate(); instance = this; mics = new MicManager(this); }
     @Override public void onDestroy() { instance = null; super.onDestroy(); }
@@ -26,6 +28,7 @@ public class CallService extends InCallService {
             if (state == Call.STATE_ACTIVE) applyRouting();
             notifyUi();
         }
+        
     };
 
     @Override public void onCallAdded(Call call) {
